@@ -568,7 +568,7 @@
     "printReport": "Print Report",
     "filterByReportType": "Filter by Report Type",
     "generalReports": "General Reports",
-    "profitLoss": "Profit & Loss (P&L)",
+    "profitLoss": "Operational financial reporting",
     "boqQuantities": "BOQ Quantities & Progress",
     "clientReports": "Client Reports",
     "ownerContracts": "Owner Contracts (Clients)",
@@ -607,9 +607,9 @@
       "purchases": "Purchases & General Costs Report"
     },
     "totalRevenue": "Total Revenue (Certified Owner Invoices)",
-    "totalCostsLabel": "Total Costs (Purchases + Contractors + Expenses)",
-    "netOperatingProfit": "Net Operating Profit",
-    "grossProfitMargin": "Gross Profit Margin (%)",
+    "totalCostsLabel": "Estimated operating cost (receipts + subcontract + expenses)",
+    "netOperatingProfit": "Estimated operating surplus / deficit",
+    "grossProfitMargin": "Estimated operating margin (%)",
     "count": "Count",
     "totalClientContractsValue": "Total Owner Contracts Value",
     "certifiedInvoicesIssued": "Certified Invoices Issued",
@@ -1011,5 +1011,9 @@
       "saved": "✓ Saved",
       "saveRole": "Save "
     }
+  },
+  "financial": {
+    "issueBoq": "BOQ item for issue from central warehouse",
+    "receiptValue": "Receipt value at PO price"
   }
 }

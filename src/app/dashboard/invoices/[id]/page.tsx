@@ -100,15 +100,15 @@ export default function InvoiceViewPage() {
     setIsSyncing(true);
     try {
       const token = localStorage.getItem("token");
-      await axios.post(`${API_BASE_URL}/v1/invoices/${invoiceId}/sync-payment`, {}, {
+      const { data } = await axios.post(`${API_BASE_URL}/v1/invoices/${invoiceId}/sync-payment`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       await fetchInvoice();
-      alert('تم تحديث حالة السداد من دفترة بنجاح!');
+      alert(data?.reconciliation?.status === 'MATCHED_AMOUNT' ? 'تمت مطابقة قيمة المستند. لم يتم إثبات السداد أو تعديل حالته.' : 'يحتاج المستند للمراجعة. لم يتم تعديل حالة السداد أو الربط.');
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || "خطأ مجهول";
       alert(`فشل المزامنة مع دفترة: ${msg}`);
-      // If reverted to DRAFT, reload to show new status
+      // Refresh local record without assuming payment or reverting certification.
       await fetchInvoice();
     } finally {
       setIsSyncing(false);
@@ -269,7 +269,7 @@ export default function InvoiceViewPage() {
               className="flex items-center gap-2 px-5 py-2.5 bg-blue-500/10 hover:bg-blue-500 text-blue-400 hover:text-white rounded-xl transition-all border border-blue-500/20 shadow-lg font-bold group disabled:opacity-50"
             >
               <RefreshCcw size={18} className={`transition-transform duration-500 ${isSyncing ? 'animate-spin' : 'group-hover:rotate-180'}`} /> 
-              {isSyncing ? 'جاري التحديث...' : 'تحديث من دفترة'}
+              {isSyncing ? 'جاري التحديث...' : 'فحص مستند دفترة'}
             </button>
           )}
 
@@ -423,7 +423,7 @@ export default function InvoiceViewPage() {
                       className="text-xs bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-4 py-2 rounded-xl font-bold flex items-center gap-2 transition-all disabled:opacity-50 hover:scale-105"
                     >
                       <RefreshCcw size={14} className={isSyncing ? "animate-spin" : ""} />
-                      {isSyncing ? "جاري الاستشعار..." : "تحديث من دفترة"}
+                      {isSyncing ? "جاري الاستشعار..." : "فحص مستند دفترة"}
                     </button>
                   )}
                 </div>

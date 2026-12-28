@@ -35,11 +35,12 @@ export default function InventoryDashboard() {
   const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
+  const [issueBoqItems, setIssueBoqItems] = useState<any[]>([]);
   
   // Forms
   const [warehouseForm, setWarehouseForm] = useState({ name: "", location: "", projectId: "" });
   const [grnForm, setGrnForm] = useState({ warehouseId: "", poId: "", materialId: "", quantity: "", remarks: "" });
-  const [misForm, setMisForm] = useState({ warehouseId: "", projectId: "", materialId: "", quantity: "", remarks: "" });
+  const [misForm, setMisForm] = useState({ warehouseId: "", projectId: "", boqItemId: "", materialId: "", quantity: "", remarks: "" });
 
   const fetchWarehouses = async () => {
     try {
@@ -91,7 +92,7 @@ export default function InventoryDashboard() {
       const matsData = Array.isArray(mats.data) ? mats.data : (mats.data?.items || []);
       const projsData = Array.isArray(projs.data) ? projs.data : (projs.data?.items || []);
 
-      setPurchaseOrders(posData.filter((p:any) => p.status === 'APPROVED' || p.status === 'PENDING'));
+      setPurchaseOrders(posData.filter((p:any) => p.status === 'APPROVED'));
       
       const physicalMats = matsData.filter((m:any) => m.type !== 'SERVICE');
       setMaterials(physicalMats);
@@ -114,6 +115,17 @@ export default function InventoryDashboard() {
     }
   }, [selectedWarehouse]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setIssueBoqItems([]);
+    if (misForm.projectId) {
+      const token = localStorage.getItem("token");
+      axios.get(`${API_BASE_URL}/v1/projects/${misForm.projectId}`, {headers:{Authorization:`Bearer ${token}`}})
+        .then(res=>{if(!cancelled)setIssueBoqItems(res.data.boqItems||[]);})
+        .catch(()=>{if(!cancelled)setIssueBoqItems([]);});
+    }
+    return ()=>{cancelled=true;};
+  },[misForm.projectId]);
   const handleGrnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -127,10 +139,11 @@ export default function InventoryDashboard() {
         createdBy: "User"
       }, { headers: { Authorization: `Bearer ${token}` } });
       setShowGrnModal(false);
+      fetchDropdowns();
       fetchTransactions();
       if (selectedWarehouse) fetchStock(selectedWarehouse);
       alert(t("inventory.grnSuccess"));
-    } catch (e: any) { alert(t("inventory.grnError")); }
+    } catch (e: any) { alert(e.response?.data?.message || t("inventory.grnError")); }
   };
 
   const handleMisSubmit = async (e: React.FormEvent) => {
@@ -140,6 +153,7 @@ export default function InventoryDashboard() {
       await axios.post(`${API_BASE_URL}/v1/inventory/transactions/issue`, {
         warehouseId: misForm.warehouseId || selectedWarehouse,
         projectId: misForm.projectId || undefined,
+        boqItemId: misForm.boqItemId || undefined,
         materialId: misForm.materialId,
         quantity: Number(misForm.quantity),
         remarks: misForm.remarks,
@@ -364,7 +378,7 @@ export default function InventoryDashboard() {
                    </div>
                    <div>
                      <label className="text-sm font-bold text-slate-400 mb-2 block">{t("inventory.receivedQuantity")}</label>
-                     <input required type="number" step="0.01" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-white outline-none focus:border-emerald-500/50 transition-colors font-mono text-lg" onChange={e => setGrnForm({...grnForm, quantity: e.target.value})} />
+                     <input required type="number" min="0.01" step="0.01" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-white outline-none focus:border-emerald-500/50 transition-colors font-mono text-lg" onChange={e => setGrnForm({...grnForm, quantity: e.target.value})} />
                    </div>
                 </div>
                 <div>
@@ -397,11 +411,18 @@ export default function InventoryDashboard() {
                 </div>
                 <div>
                    <label className="text-sm font-bold text-slate-400 mb-2 block">{t("inventory.forProject")}</label>
-                   <select className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-white outline-none focus:border-rose-500/50 transition-colors" onChange={e => setMisForm({...misForm, projectId: e.target.value})}>
+                   <select className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-white outline-none focus:border-rose-500/50 transition-colors" onChange={e => setMisForm({...misForm, projectId: e.target.value, boqItemId: ""})}>
                      <option value="">{t("inventory.freeIssue")}</option>
                      {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                    </select>
                 </div>
+                {misForm.projectId && <div>
+                  <label className="text-sm font-bold text-slate-400 mb-2 block">{t("financial.issueBoq")}</label>
+                  <select value={misForm.boqItemId} required={!warehouses.find(w => w.id === misForm.warehouseId)?.project?.id} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-white" onChange={e=>setMisForm({...misForm,boqItemId:e.target.value})}>
+                    <option value="">{t("common.select")}</option>
+                    {issueBoqItems.map(item=><option key={item.id} value={item.id}>{item.itemCode} - {item.description}</option>)}
+                  </select>
+                </div>}
                 <div className="grid grid-cols-2 gap-5">
                    <div>
                      <label className="text-sm font-bold text-slate-400 mb-2 block">{t("inventory.materialToIssue")}</label>
@@ -412,7 +433,7 @@ export default function InventoryDashboard() {
                    </div>
                    <div>
                      <label className="text-sm font-bold text-slate-400 mb-2 block">{t("inventory.issuedQuantity")}</label>
-                     <input required type="number" step="0.01" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-rose-400 outline-none focus:border-rose-500/50 transition-colors font-mono text-lg font-black" onChange={e => setMisForm({...misForm, quantity: e.target.value})} />
+                     <input required type="number" min="0.01" step="0.01" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 text-rose-400 outline-none focus:border-rose-500/50 transition-colors font-mono text-lg font-black" onChange={e => setMisForm({...misForm, quantity: e.target.value})} />
                    </div>
                 </div>
                 <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-500 hover:to-pink-400 text-white py-4 rounded-xl font-black text-lg flex items-center justify-center gap-2 mt-6 shadow-[0_0_20px_rgba(225,29,72,0.3)] transition-all hover:-translate-y-1">
