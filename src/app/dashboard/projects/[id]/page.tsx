@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import DaftraReconciliationPanel from "@/app/dashboard/components/DaftraReconciliationPanel";
 import FinancialPositionPanel from "@/app/dashboard/components/FinancialPositionPanel";
 
 import axios from "axios";
@@ -478,7 +479,7 @@ export default function ProjectDashboardPage() {
             </div>
           )}
 
-          {activeTab === 'DAFTRA' && <FinancialPositionPanel position={project.financialPosition} showWork />}
+          {activeTab === 'DAFTRA' && <div className="space-y-6"><FinancialPositionPanel position={project.financialPosition} showWork /><DaftraReconciliationPanel key={projectId} projectId={projectId} /></div>}
 
            {/* DPR TAB */}
            {activeTab === 'DPR' && (
