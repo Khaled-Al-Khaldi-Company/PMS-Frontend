@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import FinancialPositionPanel from "@/app/dashboard/components/FinancialPositionPanel";
+
 import axios from "axios";
 import { API_BASE_URL } from "@/lib/api";
 import { motion } from "framer-motion";
@@ -43,7 +45,10 @@ export default function ProfitabilityAnalytics() {
       "الإيراد التقديري (العقد)": p.targetRevenue,
       "الميزانية التقديرية": p.estimatedBudget,
       "الإيراد الفعلي (المستخلصات)": p.actualRevenue,
-      "التكلفة الفعلية": p.actualCost,
+      "التكلفة التشغيلية المقدرة": p.actualCost,
+      "قيمة المواد المستلمة": p.financialPosition?.poCost,
+      "التزامات الشراء": p.financialPosition?.openPurchaseCommitments,
+      "التحصيل المسجل": p.financialPosition?.recordedCollections,
       "الربح الإجمالي": p.actualRevenue - p.actualCost,
       "هامش الربح %": p.profitMargin.toFixed(2) + "%"
     }));
@@ -62,6 +67,7 @@ export default function ProfitabilityAnalytics() {
   if (!data) return <div className="p-8 text-center text-rose-500 font-bold">{t("common.noData")}</div>;
 
   const { overview, costBreakdown, projects } = data;
+  if (overview?.purchaseReviewCount === undefined) return <FinancialPositionPanel />;
 
   return (
     <div className="space-y-8 w-full animate-in fade-in zoom-in-95 duration-500 pb-12">
@@ -112,6 +118,7 @@ export default function ProfitabilityAnalytics() {
         </motion.div>
       </div>
 
+      <FinancialPositionPanel position={overview} />
       {/* Projects List */}
       <h2 className="text-2xl font-black text-white mt-12 mb-6 flex items-center gap-3">
         <Building2 className="text-indigo-500" /> {t("nav.analytics")}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import FinancialPositionPanel from "@/app/dashboard/components/FinancialPositionPanel";
+
 import { API_BASE_URL } from "@/lib/api";
 import { useRouter, useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -40,7 +42,6 @@ export default function ProjectBudgetDashboard() {
     setIsLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || `${API_BASE_URL}`;
       const res = await axios.get(`${API_BASE_URL}/v1/projects/${projectId}/budget-report`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -65,7 +66,7 @@ export default function ProjectBudgetDashboard() {
     );
   }
 
-  if (!data) return null;
+  if (!data?.financialPosition || data.financialPosition.purchaseReviewCount === undefined) return <FinancialPositionPanel />;
 
   const { project, estimatedBudget, targetRevenue, actualTotalCost, actualRevenue, breakdown, variances, boqAnalysis } = data;
 
@@ -107,6 +108,7 @@ export default function ProjectBudgetDashboard() {
         </button>
       </div>
 
+      <FinancialPositionPanel position={data.financialPosition} />
       {/* Macro Indicators */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Revenue Card */}
@@ -220,7 +222,7 @@ export default function ProjectBudgetDashboard() {
                      <p className="text-slate-400 text-xs font-bold mb-1">{t("project.budget.materialsCost")}</p>
                      <p className="text-lg font-mono font-black text-white">SAR {breakdown.poCost.toLocaleString()}</p>
                      <p className="text-[10px] text-slate-500 uppercase flex justify-between mt-1">
-                        <span>{t("project.budget.approvedPOs")}</span>
+                        <span>{t("financial.receiptValue")}</span>
                         <span className="font-mono text-purple-400">{actualTotalCost > 0 ? ((breakdown.poCost/actualTotalCost)*100).toFixed(0) : 0}%</span>
                      </p>
                   </div>

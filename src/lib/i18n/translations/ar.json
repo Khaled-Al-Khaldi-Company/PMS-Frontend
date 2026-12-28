@@ -568,7 +568,7 @@
     "printReport": "طباعة التقرير",
     "filterByReportType": "تصفية حسب نوع التقرير",
     "generalReports": "التقارير العامة",
-    "profitLoss": "الأرباح والخسائر (P&L)",
+    "profitLoss": "الرقابة المالية التشغيلية",
     "boqQuantities": "كميات BOQ والمنجز",
     "clientReports": "تقارير العملاء",
     "ownerContracts": "عقود الملاك (العملاء)",
@@ -607,9 +607,9 @@
       "purchases": "تقرير المشتريات والتكاليف العامة"
     },
     "totalRevenue": "إجمالي الإيرادات (مستخلصات الملاك المعتمدة)",
-    "totalCostsLabel": "إجمالي التكاليف (شراء + مقاولين + نثريات)",
-    "netOperatingProfit": "صافي الأرباح التشغيلية",
-    "grossProfitMargin": "هامش الربح الإجمالي (%)",
+    "totalCostsLabel": "تكاليف تشغيلية مقدرة (استلام + باطن + نثريات)",
+    "netOperatingProfit": "الفائض / العجز التشغيلي التقديري",
+    "grossProfitMargin": "الهامش التشغيلي التقديري (%)",
     "count": "العدد",
     "totalClientContractsValue": "إجمالي قيمة عقود الملاك",
     "certifiedInvoicesIssued": "المستخلصات المعتمدة الصادرة",
@@ -1011,5 +1011,9 @@
       "saved": "✓ تم الحفظ",
       "saveRole": "حفظ "
     }
+  },
+  "financial": {
+    "issueBoq": "بند الأعمال للصرف من المستودع العام",
+    "receiptValue": "قيمة الاستلام حسب أمر الشراء"
   }
 }

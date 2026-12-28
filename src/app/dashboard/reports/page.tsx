@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import FinancialPositionPanel from "@/app/dashboard/components/FinancialPositionPanel";
+
 import { API_BASE_URL } from "@/lib/api";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
@@ -883,6 +885,7 @@ export default function ReportsPage() {
                </div>
             </div>
 
+            {reportType === 'FINANCIAL_SUMMARY' && <FinancialPositionPanel position={reportData.summary?.financialPosition} periodReport />}
             {/* Smart Summary Cards based on Report Type */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                {reportType === 'FINANCIAL_SUMMARY' && (

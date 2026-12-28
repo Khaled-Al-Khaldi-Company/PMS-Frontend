@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import FinancialPositionPanel from "@/app/dashboard/components/FinancialPositionPanel";
+
 import { useLanguage } from "@/lib/i18n/context";
 import axios from "axios";
 import { API_BASE_URL } from "@/lib/api";
@@ -14,7 +16,6 @@ import {
   Clock,
   LayoutTemplate,
   Activity,
-  ArrowUpRight,
   ArrowRight
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ import { useRouter } from "next/navigation";
 export default function DashboardPage() {
   const router = useRouter();
   const [data, setData] = useState({
+    financialPosition: undefined as React.ComponentProps<typeof FinancialPositionPanel>["position"],
     totalProjects: 0,
     certifiedValue: 0,
     totalCosts: 0,
@@ -32,7 +34,7 @@ export default function DashboardPage() {
     recentActivities: [] as { id: string; title: string; subtitle: string; status: string; type: string }[]
   });
   const [isLoading, setIsLoading] = useState(true);
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
 
   useEffect(() => {
     async function fetchStats() {
@@ -62,10 +64,10 @@ export default function DashboardPage() {
   }, []);
 
   const stats = [
-    { title: t("dashboard.totalProjects"), value: data.totalProjects.toString() || "0", trend: "+12%", up: true, icon: Briefcase, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20", glow: "from-blue-500/20 to-transparent" },
-    { title: "إجمالي الإيرادات (المعتمدة)", value: `SAR ${(data.certifiedValue / 1000).toFixed(1)}K`, trend: "+8.3%", up: true, icon: CheckCircle2, color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20", glow: "from-emerald-500/20 to-transparent" },
-    { title: "إجمالي التكاليف (مشتريات وباطن)", value: `SAR ${(data.totalCosts / 1000).toFixed(1)}K`, trend: "-2%", up: false, icon: Wallet, color: "text-rose-400", bg: "bg-rose-500/10", border: "border-rose-500/20", glow: "from-rose-500/20 to-transparent" },
-    { title: "هامش الربح (Profit Margin)", value: `${data.profitMargin?.toFixed(1)}%`, trend: data.profitMargin > 0 ? "إيجابي" : "سلبي", up: data.profitMargin > 0, icon: Activity, color: "text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/20", glow: "from-indigo-500/20 to-transparent" }
+    { title: t("dashboard.totalProjects"), value: data.totalProjects.toString() || "0", icon: Briefcase, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20", glow: "from-blue-500/20 to-transparent" },
+    { title: locale === "ar" ? "الأعمال المعتمدة قبل الضريبة" : "Certified work (excl. VAT)", value: `SAR ${(data.certifiedValue / 1000).toFixed(1)}K`, icon: CheckCircle2, color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20", glow: "from-emerald-500/20 to-transparent" },
+    { title: locale === "ar" ? "التكاليف التشغيلية المقدرة" : "Estimated operating costs", value: `SAR ${(data.totalCosts / 1000).toFixed(1)}K`, icon: Wallet, color: "text-rose-400", bg: "bg-rose-500/10", border: "border-rose-500/20", glow: "from-rose-500/20 to-transparent" },
+    { title: locale === "ar" ? "الهامش التشغيلي التقديري" : "Estimated operating margin", value: `${data.profitMargin?.toFixed(1)}%`, icon: Activity, color: "text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/20", glow: "from-indigo-500/20 to-transparent" }
   ];
 
   const maxChartValue = Math.max(...data.chartData.map(d => Math.max(d.revenue, d.cost)), 1000); 
@@ -80,6 +82,8 @@ export default function DashboardPage() {
       </div>
     );
   }
+
+  if (data.financialPosition?.purchaseReviewCount === undefined) return <FinancialPositionPanel />;
 
   return (
     <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500 block w-full max-w-[1600px] mx-auto pb-12 relative">
@@ -120,10 +124,7 @@ export default function DashboardPage() {
                 <div className={`p-3.5 rounded-2xl ${stat.bg} ${stat.color} shadow-inner group-hover:scale-110 transition-transform duration-300`}>
                   <stat.icon size={26} strokeWidth={2} />
                 </div>
-                <div className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-full ${stat.up ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20' : 'text-rose-400 bg-rose-500/10 border border-rose-500/20'}`}>
-                  {stat.up ? <ArrowUpRight size={14} /> : <ArrowUpRight size={14} className="rotate-90" />}
-                  {stat.trend}
-                </div>
+
               </div>
               <p className="text-2xl lg:text-3xl font-black text-white tracking-tight mb-1">{stat.value}</p>
               <h3 className="text-slate-400 text-xs tracking-wide uppercase">{stat.title}</h3>
@@ -132,6 +133,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
+      <FinancialPositionPanel position={data.financialPosition} />
       {/* Main Content Area (Charts + Activities) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Dynamic Financial Chart */}

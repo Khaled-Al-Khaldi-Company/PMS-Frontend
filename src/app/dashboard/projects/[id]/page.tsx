@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import FinancialPositionPanel from "@/app/dashboard/components/FinancialPositionPanel";
+
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api";
@@ -163,27 +165,6 @@ export default function ProjectDashboardPage() {
     .reduce((acc: number, curr: any) => acc + Number(curr.totalValue), 0) || 0;
     
   const mainContractValue = mainContractsSum > 0 ? mainContractsSum : (project.budget || totalBoqValue);
-  // Real revenue = sum of certified invoice gross amounts
-  const totalCertifiedRevenue = project.invoices
-    ?.filter((inv: any) => inv.status === 'CERTIFIED')
-    .reduce((acc: number, inv: any) => acc + Number(inv.grossAmount || 0), 0) || 0;
-
-  // Real cost = sum of certified invoice net amounts + POs + Expenses
-  const subcontractorCost = project.invoices
-    ?.filter((inv: any) => inv.status === 'CERTIFIED')
-    .reduce((acc: number, inv: any) => acc + Number(inv.netAmount || 0), 0) || 0;
-
-  const poCost = project.purchaseOrders
-    ?.filter((po: any) => po.status !== 'CANCELLED')
-    .reduce((acc: number, po: any) => acc + Number(po.netAmount || po.totalAmount || 0), 0) || 0;
-
-  const expensesCost = project.expenses
-    ?.filter((exp: any) => exp.status !== 'REJECTED')
-    .reduce((acc: number, exp: any) => acc + Number(exp.amount || 0), 0) || 0;
-
-  const totalCertifiedCost = subcontractorCost + poCost + expensesCost;
-
-  const certifiedInvoicesCount = project.invoices?.filter((inv: any) => inv.status === 'CERTIFIED').length || 0;
 
   return (
     <div className="space-y-8 w-full block animate-in fade-in zoom-in-95 duration-500 max-w-[1600px] mx-auto pb-12 relative">
@@ -236,7 +217,7 @@ export default function ProjectDashboardPage() {
           { id: 'OVERVIEW', label: t("project.tabs.overview"), icon: PieChart },
           { id: 'BOQ', label: t("project.tabs.boq"), icon: ClipboardList, badge: project.boqItems?.length },
           { id: 'CONTRACTS', label: t("project.tabs.contracts"), icon: FileSignature, badge: project.contracts?.length },
-          { id: 'DAFTRA', label: t("project.tabs.daftra"), icon: Activity, badge: 'Live' },
+          { id: 'DAFTRA', label: t("project.tabs.daftra"), icon: Activity, badge: undefined },
           { id: 'DPR', label: t("project.tabs.dpr"), icon: FileText, badge: project.dailyReports?.length || 0 },
         ].map(tab => (
           <button
@@ -497,93 +478,7 @@ export default function ProjectDashboardPage() {
             </div>
           )}
 
-          {/* DAFTRA TAB */}
-          {activeTab === 'DAFTRA' && (
-             <div className="space-y-6">
-               <div className="glass-dark border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-2xl flex flex-col md:flex-row justify-between items-center gap-6">
-                 <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 blur-[80px] rounded-full pointer-events-none" />
-                 <div>
-                    <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                      <Activity size={24} className="text-emerald-400" /> {t("project.daftra.title")}
-                    </h3>
-                    <p className="text-sm text-slate-400">{t("project.daftra.description")}</p>
-                 </div>
-                 <div className="bg-emerald-500/10 border border-emerald-500/30 px-6 py-3 rounded-2xl flex items-center gap-3">
-                   <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
-                   <span className="text-emerald-400 font-bold font-mono tracking-wide">{t("project.daftra.connected")}</span>
-                 </div>
-               </div>
-
-               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Revenue Card */}
-                  <div className="glass p-6 rounded-3xl border border-white/5 relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
-                     <div className="absolute -right-4 -top-4 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all" />
-                     <h3 className="text-slate-400 font-bold text-sm mb-3 uppercase tracking-wider">{t("project.daftra.totalRevenue")}</h3>
-                     <p className="text-3xl font-mono font-black text-white mb-1"><span className="text-sm text-emerald-500 mr-1">SAR</span>{totalCertifiedRevenue.toLocaleString('en-US', {maximumFractionDigits:0})}</p>
-                     {certifiedInvoicesCount > 0 ? (
-                      <p className="text-xs text-emerald-400 font-bold flex items-center gap-1"><TrendingUp size={14} /> {certifiedInvoicesCount} {t("project.daftra.certifiedInvoices")}</p>
-                      ) : (
-                        <p className="text-xs text-slate-500 font-bold">{t("project.daftra.noCertifiedInvoices")}</p>
-                     )}
-                  </div>
-
-                  {/* Cost Card */}
-                  <div className="glass p-6 rounded-3xl border border-white/5 relative overflow-hidden group hover:border-rose-500/30 transition-colors flex flex-col justify-between">
-                     <div className="absolute -right-4 -top-4 w-16 h-16 bg-rose-500/10 rounded-full blur-xl group-hover:bg-rose-500/20 transition-all" />
-                     <h3 className="text-slate-400 font-bold text-sm mb-3 uppercase tracking-wider">{t("project.daftra.totalCost")}</h3>
-                     <p className="text-3xl font-mono font-black text-white mb-2"><span className="text-sm text-rose-500 mr-1">SAR</span>{totalCertifiedCost.toLocaleString('en-US', {maximumFractionDigits:0})}</p>
-                     
-                     <div className="space-y-1.5 mt-2 border-t border-white/5 pt-3">
-                        <div className="flex justify-between items-center text-[11px] font-bold">
-                          <span className="text-slate-500 flex items-center gap-1.5"><HardHat size={12}/> {t("project.daftra.subcontractors")}:</span>
-                          <span className="text-rose-400 font-mono text-xs">{subcontractorCost.toLocaleString(undefined, {maximumFractionDigits:0})}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-[11px] font-bold">
-                          <span className="text-slate-500 flex items-center gap-1.5"><ClipboardList size={12}/> {t("project.daftra.purchaseOrders")}:</span>
-                          <span className="text-rose-400 font-mono text-xs">{poCost.toLocaleString(undefined, {maximumFractionDigits:0})}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-[11px] font-bold">
-                          <span className="text-slate-500 flex items-center gap-1.5"><Wallet size={12}/> {t("project.daftra.expenses")}:</span>
-                          <span className="text-rose-400 font-mono text-xs">{expensesCost.toLocaleString(undefined, {maximumFractionDigits:0})}</span>
-                        </div>
-                     </div>
-                  </div>
-
-                  {/* Profitability Card */}
-                  <div className="glass p-6 rounded-3xl border border-white/5 relative overflow-hidden group hover:border-blue-500/30 transition-colors flex flex-col justify-center bg-blue-500/[0.02]">
-                     <div className="absolute -right-4 -top-4 w-16 h-16 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all" />
-                     <h3 className="text-slate-400 font-bold text-sm mb-3 uppercase tracking-wider">{t("project.daftra.profitability")}</h3>
-                     <p className="text-4xl font-mono font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-300 drop-shadow-sm mb-1">
-                       <span className="text-sm text-blue-500 mr-1">SAR</span>
-                       {Math.max(0, totalCertifiedRevenue - totalCertifiedCost).toLocaleString('en-US', {maximumFractionDigits:0})}
-                     </p>
-                     <p className="text-xs text-slate-500 font-bold uppercase">{t("project.daftra.costCenter")}: {project.code}</p>
-                  </div>
-               </div>
-
-               <div className="glass-dark border border-white/5 rounded-3xl overflow-hidden shadow-2xl mt-6 pb-6">
-                 <div className="p-6 border-b border-white/5 flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-white">{t("project.daftra.financialLog")}</h3>
-                   <span className="text-xs text-slate-500 font-mono bg-slate-900 px-3 py-1 rounded-full border border-white/5">Auto-Synced</span>
-                 </div>
-                 
-                 <div className="flex flex-col items-center justify-center min-h-[30vh] text-center px-4">
-                   <div className="relative mb-6">
-                     <div className="w-20 h-20 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                       <CheckCircle2 size={32} className="text-emerald-400" />
-                     </div>
-                     <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center border border-white/10 shadow-lg">
-                       <Activity size={14} className="text-blue-400" />
-                     </div>
-                   </div>
-                   <h4 className="text-xl font-bold text-white mb-2">{t("project.daftra.syncStatus")}</h4>
-                    <p className="text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                      {t("project.daftra.syncDescription")}
-                    </p>
-                 </div>
-               </div>
-             </div>
-           )}
+          {activeTab === 'DAFTRA' && <FinancialPositionPanel position={project.financialPosition} showWork />}
 
            {/* DPR TAB */}
            {activeTab === 'DPR' && (
